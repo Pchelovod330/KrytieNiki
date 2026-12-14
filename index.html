@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>krytieNiki</title>
+<meta name="claude:search" content="Генератор крутых ников: вводишь слово или фразу и получаешь варианты в разных стилях, от цифрового leet до готики и перевёрнутого текста. Нажатие на ник копирует его.">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f1f1f1;--card:#fff;--ink:#000;--dim:#5e5e5e;--hot:#000;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#000;--card:#171717;--ink:#fff;--dim:#a3a3a3;--hot:#fff}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#000;--card:#171717;--ink:#fff;--dim:#a3a3a3;--hot:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:860px;margin:auto;padding:28px 16px 48px}
+h1{font:800 clamp(30px,8vw,56px)/1 Unbounded,sans-serif;margin:0 0 18px}
+input{width:100%;font:500 clamp(20px,5vw,30px) Unbounded,sans-serif;padding:18px;border:3px solid var(--ink);border-radius:18px;background:var(--card);color:var(--ink);box-shadow:6px 6px 0 var(--hot)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}
+button{font:inherit;color:var(--ink);cursor:pointer;border:2px solid var(--ink);background:transparent;border-radius:99px;padding:6px 14px}
+button[aria-pressed="true"],#more{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--hot);outline-offset:3px}
+#power{width:100%;padding:0;border:0;box-shadow:none;accent-color:var(--ink)}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.nick{text-align:left;border:0;border-radius:14px;background:var(--card);padding:12px 16px;min-width:0}
+.nick small{display:block;color:var(--dim)}
+.nick span{display:block;font-size:22px;overflow-wrap:anywhere}
+.nick.ok{background:var(--ink);color:var(--bg)}.nick.ok small{color:var(--bg)}
+</style>
+</head>
+<body>
+<main>
+<h1>krytieNiki</h1>
+<input id="in" value="Револьвер" maxlength="60" aria-label="Слово или фраза" placeholder="Напиши слово…">
+<div class="bar" id="frames" aria-label="Рамка"></div>
+<label class="bar">Сила изменения: <b id="pct">100%</b><input type="range" id="power" min="0" max="100" step="10" value="100"></label>
+<div class="bar"><button id="more">Перемешать варианты</button><span>Нажми на ник, чтобы скопировать</span></div>
+<div id="list"></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const RU='абвгдеёжзийклмнопрстуфхцчшщъыьэюя';
+const tr='a b v g d e e zh z i y k l m n o p r s t u f h ts ch sh sch _ y _ e yu ya'.split(' ');
+const latin=s=>[...s].map(c=>{const i=RU.indexOf(c.toLowerCase());if(i<0)return c;const t=tr[i].replace('_','');return c===c.toLowerCase()?t:t.charAt(0).toUpperCase()+t.slice(1)}).join('');
+
+let salt=1,frame=0;
+function rng(seed){let h=2166136261;for(const c of seed)h=Math.imul(h^c.codePointAt(0),16777619);
+return()=>{h^=h<<13;h^=h>>>17;h^=h<<5;return(h>>>0)/4294967296}}
+
+// table: "буква:вариант|вариант буква:вариант"
+const table=s=>Object.fromEntries(s.split(' ').map(p=>[p[0],p.slice(2).split('|')]));
+let hit=()=>true; // решает, менять ли букву (зависит от ползунка)
+const apply=(s,map,r,p=1)=>[...s].map(c=>{const h=hit(),v=map[c.toLowerCase()];if(!v)return c;const a=r(),b=r();return h&&a<p?v[Math.floor(b*v.length)]:c}).join('');
+
+const classic=table('е:3 ё:3 о:0 л:Jl з:3 ч:4 б:6');
+const hard=table('а:@|4|A б:6|Ƃ в:B|8 г:r д:D|9 е:3 ё:3 ж:}|{ з:3 и:u|1 й:u* к:K л:Jl|/I м:M н:H о:0|@ п:П|n р:P с:C т:T|7 у:Y ф:qp х:X|}{ ц:U, ч:4 ш:W|LLI щ:W, ъ:b ы:bI ь:b э:-) ю:IO я:9I|9|R');
+classic['ж']=hard['ж']=['}|{']; // отдельно: внутри есть знак |
+const sticks={а:['A'],в:['B'],д:['D'],е:['$'],ж:['}|{'],л:['Jl'],о:['O'],п:['TT'],р:['P'],т:['T'],ш:['|_|_|'],щ:['|_|_|,'],ы:['bI'],ь:['b']};
+const retro=table('а:ɑ е:૯ ё:૯ к:κ н:ⲏ о:ο п:ƿ р:ρ с:ϲ т:τ у:ƴ х:χ ч:૫');
+const gangsta=table('а:₳ б:β в:฿ г:Ǥ д:Đ е:ɇ к:₭ н:Ⱨ о:Ø п:₱ р:Ɽ с:₵ т:𝜯 u:𝖚 p:₱ g:Ǥ r:Ɽ a:₳ d:Đ e:Ɇ t:𝜯');
+const chaos=table('а:𝘢|𝓪 в:𝘣|ʙ г:г\u0337|ɼ д:д\u0337|𝓰 е:ᴇ|𝘦 к:ӄ|𝙠 м:𝓶|м н:𝙷|ⲏ о:𝓸|𝘰 р:р|𝘱 с:𝙘|с у:𝙮|у');
+const enLeet=table('a:4|@ b:8|6 e:3 g:9 i:1|! l:1|L o:0 s:5|$ t:7|+ z:2 k:K r:R p:P');
+const coins=table('а:ã|Δ б:Ѣ|б в:฿ г:ℊ|₲ д:∂ е:ě|€ ё:ӫ ж:ӝ з:ዙ|ӡ и:ӥ к:₭ л:Å|л н:Ӊ о:ӫ|ø п:₱ р:я|₽ с:₡ т:₮|τ у:ӳ х:Ӿ a:₳ b:฿ c:₵ d:∂ e:€|ě h:Ⱨ i:ł k:₭ l:Ⱡ n:₦ o:Ø p:₱ r:Ɽ s:₴ t:₮ u:Ʉ w:₩ y:¥');
+const exotic=table('а:ӓ|Ꭿ|Ӑ б:ƃ в:ᙖ|β г:ӷ д:Ꭰ|ᗸ е:ҽ|ė ж:җ з:ℨ и:ӣ|Ҋ к:ҡ|Ƙ л:ᴧ|Ʌ м:ʍ н:ӈ|Ҥ о:ō|Ѳ п:ӆ р:ҏ|Ƿ с:ƈ|Ċ т:ƬΤ у:ӱ х:ҳ ч:Ӌ ы:ӹ ь:Ѣ a:Ꭿ b:ᗷ c:ᑕ d:ᗪ e:ᙓ h:ᕼ k:Ꮶ l:ᒪ m:ᗰ o:ᓍ r:ᖇ s:Ꮥ t:Ꭲ v:ᐯ');
+const accent=table('а:â|å е:é|ė и:ú о:ó|ô у:ý с:ć н:ń р:ŕ л:λ в:β к:ķ a:â|å e:é|ė i:í|ï o:ó|ö u:ú|ü c:ć n:ń r:ŕ s:ś z:ź');
+const coptic=table('а:ⲁ б:ⳝ в:ⲃ г:ⲅ д:ⲇ е:ⲉ з:ⲍ и:ⲩ й:ύ к:ⲕ л:ⲗ м:ⲙ н:ⲏ о:ⲟ п:ⲡ р:ⲣ с:ⲥ т:ⲧ у:ⲩ ф:ⲫ х:ⲭ');
+const small=table('а:ᴀ в:ʙ г:ᴦ е:ᴇ к:ᴋ л:ᴧ м:ʍ н:ʜ о:ᴏ п:ᴨ р:ᴘ с:ᴄ т:ᴛ a:ᴀ b:ʙ c:ᴄ d:ᴅ e:ᴇ g:ɢ h:ʜ i:ɪ j:ᴊ k:ᴋ l:ʟ m:ᴍ n:ɴ o:ᴏ p:ᴘ r:ʀ t:ᴛ u:ᴜ v:ᴠ w:ᴡ y:ʏ z:ᴢ');
+const flip=table('а:ɐ б:ƍ в:ʚ г:ɹ е:ǝ ё:ǝ з:ε и:и к:ʞ л:v м:w н:н п:u р:d с:ɔ т:ɯ у:ʎ ч:h ь:q я:ʁ a:ɐ b:q c:ɔ d:p e:ǝ f:ɟ g:ƃ h:ɥ i:ᴉ j:ɾ k:ʞ m:ɯ n:u p:d q:b r:ɹ t:ʇ u:n v:ʌ w:ʍ y:ʎ 1:Ɩ 2:ᄅ 3:Ɛ 4:ㄣ 6:9 7:ㄥ 9:6');
+
+// запасные замены, чтобы менялись все буквы
+const full=table('а:ӓ б:ƃ в:β г:ӷ д:ԃ е:ҽ ё:ӭ ж:җ з:ӟ и:ӥ й:ҋ к:қ л:ӆ м:ӎ н:ӊ о:ö п:ҧ р:ҏ с:ҫ т:ҭ у:ӱ ф:ȹ х:ҳ ц:ҵ ч:ҷ ш:ɯ щ:ɰ ъ:ѣ ы:ӹ ь:ҍ э:ӭ я:ᴙ');
+const dots=table('а:ä б:ҕ в:Ᏸ е:ė ё:ë ж:ӝ з:ӟ и:ӥ к:ќ н:ӈ о:ö р:ҏ с:ċ т:ṫ у:ӱ х:ẋ ц:ų ч:ӵ ы:ӹ э:ӭ');
+for(const t of [dots,accent,retro,gangsta,coins,exotic,sticks])for(const k in full)t[k]??=full[k];
+
+// математические шрифты Юникода (только латиница и цифры)
+const font=(s,A,a,d,pre=x=>x)=>[...s].map(ch=>hit()?[...pre(latin(ch))].map(c=>{const n=c.codePointAt(0);
+if(n>=65&&n<=90)return String.fromCodePoint(A+n-65);
+if(n>=97&&n<=122)return String.fromCodePoint(a+n-97);
+if(d&&n>=48&&n<=57)return String.fromCodePoint(d+n-48);return c}).join(''):ch).join('');
+const under=s=>s.trim().replace(/\s+/g,'_');
+
+const STYLES=[
+['Классика',(s,r)=>apply(s,classic,r)],
+['Жёсткий leet',(s,r)=>apply(s,hard,r)],
+['Подчёркивания',(s,r)=>under(apply(s,hard,r,.7))],
+['Транслит хакера',(s,r)=>under(apply(latin(s),enLeet,r,.8))],
+['0x-код',(s,r)=>'0x'+under(apply(latin(s),enLeet,r,.6))],
+['Валюты и руны',(s,r)=>apply(s,coins,r)],
+['Экзотика',(s,r)=>apply(s,exotic,r)],
+['Акценты',(s,r)=>apply(s,accent,r)],
+['Коптский',(s,r)=>apply(s.toLowerCase(),coptic,r)],
+['Мини-капс',(s,r)=>apply(s.toLowerCase(),small,r)],
+['Прописной',s=>font(s,0x1D4D0,0x1D4EA)],
+['Готика',s=>font(s,0x1D56C,0x1D586)],
+['Машинка',s=>font(s,0x1D670,0x1D68A,0x1D7F6)],
+['Вверх ногами',(s,r)=>[...apply(s.toLowerCase(),flip,r)].reverse().join('')],
+['Зачёркнутый',s=>[...s].map(c=>hit()?c+'\u0336':c).join('')],
+['ЗаБоРчИк',s=>[...s].map((c,i)=>!hit()?c:i%2?c.toLowerCase():c.toUpperCase()).join('')],
+['Жирный наклонный',s=>font(s,0x1D63C,0x1D656,0x1D7CE,x=>x.toUpperCase().replace(/O/g,'0').replace(/E/g,'3').replace(/A/g,'4'))],
+['Из палок',(s,r)=>apply(s,sticks,r)],
+['Олдскул 2015',(s,r)=>apply(s,retro,r)],
+['Гангста',(s,r)=>apply(s,gangsta,r)],
+['Разношрифт',(s,r)=>apply(s,chaos,r)],
+['Разрядка',s=>[...s].join(' ')],
+['Уголовник',(s,r)=>s.trim().split(/\s+/).map(w=>'๖ۣۜ'+apply(w,exotic,r)).join(' ')],
+['Точки и хвостики',(s,r)=>apply(s,dots,r)],
+['Микс',(s,r)=>[...s].map(c=>apply(c,[hard,coins,exotic,accent][Math.floor(r()*4)],r)).join('')]
+];
+const FRAMES=[['Без рамки','',''],['꧁ ꧂','꧁༺','༻꧂'],['★ ★','★彡 ',' 彡★'],['xX Xx','xX_','_Xx'],['亗','亗 ',' 亗'],['『 』','『','』'],['★★★★★','★★★★★ ',' ★★★★★'],['✩‧₊˚ ☆','*ੈ✩‧₊˚༺☆ ',' ☆༻*ੈ✩‧₊˚']];
+
+function render(){
+  const text=$('in').value.trim()||'Револьвер',list=$('list');
+  list.textContent='';
+  for(const [name,fn] of STYLES){
+    const g=rng('p'+salt+name+text),level=$('power').value/100;hit=()=>g()<level;
+    const nick=FRAMES[frame][1]+fn(text,rng(salt+name+text))+FRAMES[frame][2];
+    const b=document.createElement('button');b.className='nick';
+    const l=document.createElement('small'),v=document.createElement('span');
+    l.textContent=name;v.textContent=nick;b.append(l,v);
+    b.onclick=async()=>{
+      try{await navigator.clipboard.writeText(nick);l.textContent='Скопировано';b.classList.add('ok')}
+      catch(e){getSelection().selectAllChildren(v);l.textContent='Выделено, скопируй вручную'}
+      setTimeout(()=>{l.textContent=name;b.classList.remove('ok')},1400)};
+    list.append(b);
+  }
+}
+FRAMES.forEach((f,i)=>{const b=document.createElement('button');b.textContent=f[0];b.setAttribute('aria-pressed',i===0);
+b.onclick=()=>{frame=i;[...$('frames').children].forEach((x,j)=>x.setAttribute('aria-pressed',i===j));render()};$('frames').append(b)});
+$('in').oninput=render;
+$('power').oninput=()=>{$('pct').textContent=$('power').value+'%';render()};
+$('more').onclick=()=>{salt++;render()};
+render();
+</script>
+</body>
+</html>
