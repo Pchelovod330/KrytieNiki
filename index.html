@@ -22,6 +22,7 @@ button[aria-pressed="true"],#more{background:var(--ink);color:var(--bg)}
 #power{width:100%;padding:0;border:0;box-shadow:none;accent-color:var(--ink)}
 #list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
 .nick{text-align:left;border:0;border-radius:14px;background:var(--card);padding:12px 16px;min-width:0}
+.empty{color:var(--dim);margin:0}
 .nick small{display:block;color:var(--dim)}
 .nick span{display:block;font-size:22px;overflow-wrap:anywhere}
 .nick.ok{background:var(--ink);color:var(--bg)}.nick.ok small{color:var(--bg)}
@@ -30,7 +31,7 @@ button[aria-pressed="true"],#more{background:var(--ink);color:var(--bg)}
 <body>
 <main>
 <h1>krytieNiki</h1>
-<input id="in" value="Револьвер" maxlength="60" aria-label="Слово или фраза" placeholder="Напиши слово…">
+<input id="in" value="" maxlength="60" aria-label="Слово или фраза" placeholder="Напиши слово…">
 <div class="bar" id="frames" aria-label="Рамка"></div>
 <label class="bar">Сила изменения: <b id="pct">100%</b><input type="range" id="power" min="0" max="100" step="10" value="100"></label>
 <div class="bar"><button id="more">Перемешать варианты</button><span>Нажми на ник, чтобы скопировать</span></div>
@@ -108,8 +109,9 @@ const STYLES=[
 const FRAMES=[['Без рамки','',''],['꧁ ꧂','꧁༺','༻꧂'],['★ ★','★彡 ',' 彡★'],['xX Xx','xX_','_Xx'],['亗','亗 ',' 亗'],['『 』','『','』'],['★★★★★','★★★★★ ',' ★★★★★'],['✩‧₊˚ ☆','*ੈ✩‧₊˚༺☆ ',' ☆༻*ੈ✩‧₊˚']];
 
 function render(){
-  const text=$('in').value.trim()||'Револьвер',list=$('list');
+  const text=$('in').value.trim(),list=$('list');
   list.textContent='';
+  if(!text){const p=document.createElement('p');p.className='empty';p.textContent='Напиши слово или фразу, и здесь появятся ники.';list.append(p);return}
   for(const [name,fn] of STYLES){
     const g=rng('p'+salt+name+text),level=$('power').value/100;hit=()=>g()<level;
     const nick=FRAMES[frame][1]+fn(text,rng(salt+name+text))+FRAMES[frame][2];
